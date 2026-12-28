@@ -1,25 +1,14 @@
 # Repo Auditor Public
 
-Run a local repository audit before sharing a project. Find possible secrets, broken links and duplicate files, then create a reviewed copy.
+Ask **Codex, Gemini CLI or Claude Code** to check a project before you share it. Repo Auditor scans the folder for possible secrets, broken links and duplicate files. Your assistant can summarize the findings and show you the private report.
 
-**Who it helps**
+## Quick start with your AI assistant
 
-Anyone who wants a second look at a project folder before sharing it. You can use the desktop app, a terminal or an assistant with local file access.
+> Run Repo Auditor Public against "X"
 
-## Why it matters
-
-A project folder can contain private settings, old files and links that only work on your computer.
-
-Repo Auditor shows what to check and lets you save a separate copy while keeping your original files intact.
-
-## Quick start
-
-Choose **Code → Download ZIP** on GitHub. Extract the ZIP. Use Python 3.14 with Tkinter and Git. On Windows, replace `python3` with `py -3.14`.
-
-1. Open the extracted folder containing `app.py` in an assistant that can read local files and run commands. Give it access to the project folder too.
-2. Replace X with the path to the folder you want checked.
-
-   > Run Repo Auditor Public against "X"
+1. Choose **Code → Download ZIP** on GitHub and extract it. If you already have Repo Auditor Public, use your existing copy.
+2. Point your assistant to the **tool folder** containing `app.py` or directly to its [AGENTS.md](AGENTS.md) instructions. Use a session that can access local files and run commands. The tool needs Python 3.14 with Tkinter and Git.
+3. Give your assistant access to the **project or build folder** you want checked. Replace `X` in the prompt with that folder’s path. If you have a single file in mind, use its containing folder. The scan covers the whole folder.
 
    **Windows example**
 
@@ -29,9 +18,11 @@ Choose **Code → Download ZIP** on GitHub. Extract the ZIP. Use Python 3.14 wit
 
    > Run Repo Auditor Public against "/projects/My Project"
 
-3. If your assistant needs instructions, point it to [AGENTS.md](AGENTS.md). Ask it to summarize the findings and show you the private report.
+The audit leaves your project unchanged. Ask your assistant to show you any gaps in coverage and the location of `report.html`. Review the findings before creating a separate copy to share.
 
-## Run it yourself
+## Other ways to run Repo Auditor
+
+On Windows, replace `python3` with `py -3.14`.
 
 From the extracted Repo Auditor folder, open the desktop app with `python3 -B app.py`. Choose a folder, then **Export reports**.
 
