@@ -4,7 +4,7 @@ import sys
 import unittest
 import tempfile
 from pathlib import Path
-from integrity import events, exercise, verdict
+from repo_auditor.integrity import events, exercise, verdict
 
 @unittest.skipUnless(sys.platform=='linux','Linux watcher')
 class Watch(unittest.TestCase):

@@ -4,8 +4,8 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from delivery import approve, compare, create, digest, eligible, export, manifest, restore, scan, unpack
-from public_read import download, repositories
+from repo_auditor.delivery import approve, compare, create, digest, eligible, export, manifest, restore, scan, unpack
+from repo_auditor.public_read import download, repositories
 
 class Workflows(unittest.TestCase):
     def setUp(self):

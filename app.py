@@ -1,12 +1,12 @@
 """Scan a trusted project and save private reports outside it."""
 import argparse,json,os
 from pathlib import Path
-import delivery as core
-import transactions as tx
-import workflow
-from integrity import exercise
-from portfolio import templates,portfolio
-from public_read import repositories,download
+from repo_auditor import delivery as core
+from repo_auditor import transactions as tx
+from repo_auditor import workflow
+from repo_auditor.integrity import exercise
+from repo_auditor.portfolio import templates,portfolio
+from repo_auditor.public_read import repositories,download
 
 def summary(data):
     return f"{len(data['files'])} files, {len(data['findings'])} findings, {len(data['gaps'])} gaps. Review before sharing."

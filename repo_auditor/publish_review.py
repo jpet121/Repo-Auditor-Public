@@ -1,9 +1,9 @@
 import re,zipfile,hashlib,os
-from inspect_project import need,digest
+from repo_auditor.inspect_project import need,digest
 
 def release_plan(operation,name,branch,head,description):
     need(re.fullmatch(r'[\w-]+/[\w.-]+',name) and branch and head and description,'Check release identity')
-    from delivery import verified
+    from repo_auditor.delivery import verified
     record=verified(operation)
     need(record['plan']['policy']=='Distribution','Create a distribution copy')
     return dict(repository=name,branch=branch,head=head,description=description,tree=record['manifest'],folders=record['folders'])
@@ -17,7 +17,7 @@ def simulate(plan,approval,service):
 
 
 def compare(archive,expected,folders=None):
-    from delivery import archive_paths
+    from repo_auditor.delivery import archive_paths
     with zipfile.ZipFile(archive) as z:
         actual={};dirs=set()
         for m,k in archive_paths(z.infolist(),None,False):

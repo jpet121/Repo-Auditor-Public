@@ -1,7 +1,7 @@
 import json,tempfile,os
 from contextlib import contextmanager
 from pathlib import Path
-from inspect_project import scan,need,digest
+from repo_auditor.inspect_project import scan,need,digest
 
 def outside(root,dest):
     need(not dest.resolve().is_relative_to(root.resolve()) and dest.absolute()==dest.resolve(),'Choose a new destination outside the project')

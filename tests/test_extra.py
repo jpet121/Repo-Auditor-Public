@@ -1,8 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from delivery import approve, create, digest, health, scan
-from public_read import repositories
+from repo_auditor.delivery import approve, create, digest, health, scan
+from repo_auditor.public_read import repositories
 
 class Safety(unittest.TestCase):
     def test_boundaries(self):

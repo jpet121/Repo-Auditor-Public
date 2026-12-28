@@ -1,5 +1,5 @@
 import io,json,re,urllib.request
-from delivery import need,unpack
+from repo_auditor.delivery import need,unpack
 API='https://api.github.com/'
 ZIP='https://codeload.github.com/'
 NAME=re.compile(r'[\w-]+/(?!\.{1,2}$)[\w.-]+',re.ASCII)

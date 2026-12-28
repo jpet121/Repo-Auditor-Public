@@ -1,6 +1,6 @@
 import ctypes,os,platform,struct,subprocess,tempfile
 from pathlib import Path
-from delivery import scan,copy_verified,need,manifest
+from repo_auditor.delivery import scan,copy_verified,need,manifest
 
 def events(fd,watched):
     paths=set();loss=set()

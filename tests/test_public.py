@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import build_review
-from inspect_project import mask, text_review
+from tools import build_review
+from repo_auditor.inspect_project import mask, text_review
 
 
 class PublicEdition(unittest.TestCase):

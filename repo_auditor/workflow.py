@@ -1,8 +1,8 @@
 import json,re,subprocess,time
-import delivery
+from repo_auditor import delivery
 from pathlib import Path
-from transactions import stage,save,load,outside
-from delivery import approve,create,verified,manifest,digest,need,inventory
+from repo_auditor.transactions import stage,save,load,outside
+from repo_auditor.delivery import approve,create,verified,manifest,digest,need,inventory
 
 # Preserve the settings lookup for callers of the workflow API.
 settings=delivery.settings

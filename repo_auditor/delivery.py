@@ -1,8 +1,8 @@
 import csv,html,json,os,re,shutil,stat,zipfile,ntpath,unicodedata
-from publish_review import compare
+from repo_auditor.publish_review import compare
 from pathlib import Path
-from inspect_project import digest,scan,need,mask,collect,inventory
-from transactions import outside,stage,exclusive,save,load
+from repo_auditor.inspect_project import digest,scan,need,mask,collect,inventory
+from repo_auditor.transactions import outside,stage,exclusive,save,load
 
 def manifest(report):
     return {k:[v['sha256'],v['mode']] for k,v in report['files'].items()}
@@ -97,7 +97,7 @@ def create(plan,approval,check=None):
         copy_verified(root,project,d,omit)
         if release:
             need(not plan['private'],'Private checkout')
-            from portfolio import templates
+            from repo_auditor.portfolio import templates
             templates(root,d,project,omit)
         current=scan(project)
         need(not (release and health(current)['vetoes']),'Resolve privacy issues before distribution')

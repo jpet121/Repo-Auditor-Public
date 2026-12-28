@@ -4,7 +4,7 @@ from collections import Counter,defaultdict
 from itertools import chain,pairwise
 import unicodedata,ntpath,ast,fnmatch,hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path
-import discovery as info
+from repo_auditor import discovery as info
 
 def digest(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()

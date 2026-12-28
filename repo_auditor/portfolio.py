@@ -1,7 +1,7 @@
 import html
 from contextlib import nullcontext
-from delivery import health,mask,need,inventory,settings
-from transactions import outside,stage,save
+from repo_auditor.delivery import health,mask,need,inventory,settings
+from repo_auditor.transactions import outside,stage,save
 
 def templates(root,data,target,omit=None):
     outside(root,target)

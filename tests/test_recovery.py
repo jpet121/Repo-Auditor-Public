@@ -1,15 +1,16 @@
-import json,tempfile,unittest,subprocess,io,zipfile,build_review as build,ast
+import json,tempfile,unittest,subprocess,io,zipfile,ast
+from tools import build_review as build
 from pathlib import Path
-from delivery import approve,create,restore,scan,digest,eligible,index_issues,safe_name,archive_paths,manifest
-from transactions import checkpoint,resume,decisions,exclusive
-from portfolio import templates,portfolio,suite
-from publish_review import release_plan,simulate
-from workflow import prepare,continue_operation,regression,runner_request,evidence,settings,remote
+from repo_auditor.delivery import approve,create,restore,scan,digest,eligible,index_issues,safe_name,archive_paths,manifest
+from repo_auditor.transactions import checkpoint,resume,decisions,exclusive
+from repo_auditor.portfolio import templates,portfolio,suite
+from repo_auditor.publish_review import release_plan,simulate
+from repo_auditor.workflow import prepare,continue_operation,regression,runner_request,evidence,settings,remote
 from zipfile import ZipInfo
-from inspect_project import skip,capture_file,collect,available_modules,check_import,python_review,text_review,classify,review
-from discovery import links,valid_target,document,compare_versions,configuration,local_settings,declarations,readiness,facts,resources,code_facts,imports,environment_call,dev_commands
+from repo_auditor.inspect_project import skip,capture_file,collect,available_modules,check_import,python_review,text_review,classify,review
+from repo_auditor.discovery import links,valid_target,document,compare_versions,configuration,local_settings,declarations,readiness,facts,resources,code_facts,imports,environment_call,dev_commands
 from unittest.mock import Mock,patch
-from public_read import metadata
+from repo_auditor.public_read import metadata
 
 class Recovery(unittest.TestCase):
     def setUp(self):
@@ -213,7 +214,7 @@ class Recovery(unittest.TestCase):
             build.review(self.root,self.root/'inside',scope,'python')
         with self.assertRaises(ValueError):
             build.review(self.root,self.dest,scope,'unknown')
-        source=Path(build.__file__).parent
+        source=Path(build.__file__).parents[1]
         paths={row['path'] for row in build.self_scope(source)['entrypoints']}
         self.assertIn('tests/test_recovery.py',paths)
         self.assertNotIn('discovery.py',paths)

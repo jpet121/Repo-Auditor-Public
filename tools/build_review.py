@@ -1,8 +1,8 @@
 """Optional adapter for a separately installed Build Quality and Cleanup engine."""
 from pathlib import Path
 import json,os,platform,subprocess,sys
-from transactions import outside,save
-from inspect_project import need
+from repo_auditor.transactions import outside,save
+from repo_auditor.inspect_project import need
 
 def self_scope(project):
     entries=[]
@@ -46,8 +46,8 @@ def review(project,target,scope,mode):
     return result
 
 if __name__=='__main__':
-    root=Path(__file__).resolve().parent
-    if len(sys.argv)!=2:raise SystemExit('Usage: python -B build_review.py NEW_OUTPUT')
+    root=Path(__file__).resolve().parents[1]
+    if len(sys.argv)!=2:raise SystemExit('Usage: python -B -m tools.build_review NEW_OUTPUT')
     try:
         result=review(root,Path(os.path.abspath(sys.argv[1])),self_scope(root),'python')
     except (ValueError,OSError) as error:
