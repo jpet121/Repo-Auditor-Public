@@ -3,7 +3,6 @@ import argparse
 import csv
 import hashlib
 import io
-import json
 from pathlib import Path, PurePosixPath
 import sys
 import tarfile

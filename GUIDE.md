@@ -114,3 +114,17 @@ Use More → Privacy summary, then filter the table by category or reason. The J
 - Scanning considers later matches and groups repeated findings by file and reason. A public credit can coexist with a privacy hold. One finding represents the first location of a reason in that file, not every occurrence.
 - Public metadata does not grant release rights. Candidate reports ask for attribution and rights review. A private checkout is still blocked. Do not publish reports, assume a repository is safe because it is online, or remove required notices.
 - An absence of holds is not a complete data inventory. Obfuscated values, uncommon encodings, images and nested archives need separate review. Public-key classification is based on container text, not cryptographic validation.
+
+### Reuse reviewed false positives in static reports
+
+Run a normal scan first. After inspecting an individual credential or personal
+data match, record its finding ID in a private JSON object outside the project.
+Each ID maps to an object with the file's full `sha256` from report.json and
+a short, non-sensitive `reason`. Use only your own trusted review file.
+
+    python -B app.py PROJECT --out NEW_REPORT --reviewed REVIEWS.json
+
+Matching entries appear as pattern context. The JSON retains the original
+category, reason code and review explanation. Changed files require fresh review.
+This option does not apply to release checks or copying. Ordinary scans load
+no exceptions.

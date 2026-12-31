@@ -91,13 +91,31 @@ PERSON=re.compile(r'[/\\](?:users|home)[/\\][\w.-]+|linkedin\.com/in/|192\.168\.
 def mask(s):
     return 'masked-'+digest(s)[:12] if PERSON.search(s) or SECRET.search(s) or privacy.BEARER.search(s) or privacy.ASSIGN.search(s) or privacy.KEY.search(s) or any(ord(c)<32 for c in s) else s
 
+def _marker_text(key, text):
+    """Keep Python comments and code at their original line numbers."""
+    if Path(key).suffix.lower() not in {".py", ".pyw", ".pyi"}:
+        return text
+    import io
+    import tokenize
+
+    try:
+        tokens = tokenize.generate_tokens(io.StringIO(text).readline)
+        return tokenize.untokenize(
+            t._replace(string=re.sub(r"[^\r\n]", " ", t.string))
+            if t.type in (tokenize.STRING, tokenize.FSTRING_MIDDLE) else t
+            for t in tokens
+        )
+    except (tokenize.TokenError, SyntaxError, ValueError):
+        return text
+
+
 def text_review(text,flag,key='',files=None):
     # The original text-only API reports category and line without a file context.
     report = flag if key else lambda category, line, reason: flag(category, line)
     privacy.inspect_text(key,text,PERSON,SECRET,report,files)
     for label,regex in [('Conflict',re.compile('^<<<<<<< ',re.M)),('Incomplete',re.compile(r'\b(?:TODO|FIXME)\b|^\s*#\s*(?:def |class )',re.M))]:
-        m=regex.search(text)
-        if m:flag(label,text.count('\n',0,m.start())+1)
+        m=regex.search(_marker_text(key, text) if label == "Incomplete" and regex.search(text) else text)
+        if m:flag(label,m.string.count('\n',0,m.start())+1)
 
 def classify(key,flag,raw=b''):
     roles=[]

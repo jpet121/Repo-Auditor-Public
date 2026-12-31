@@ -139,7 +139,7 @@ def release_stages(snapshot, evidence):
 
 def candidate(root, data, archive, *, source_index=None, docs_required=False, evidence=None):
     """Check a source ZIP against a fresh inventory and independent compile step."""
-    from repo_auditor.delivery import health, compare, manifest
+    from repo_auditor.delivery import health
     root = Path(root).absolute()
     archive = Path(archive).absolute()
     need(archive.is_file() and archive.resolve()==archive, 'Select a regular ZIP')

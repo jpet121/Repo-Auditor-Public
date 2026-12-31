@@ -1,7 +1,6 @@
 from repo_auditor.dynamic_review import runtime_read, literal
 """Context is evidence for triage, never permission to delete or publish."""
 import ast
-import re
 from pathlib import PurePosixPath
 
 

@@ -383,6 +383,7 @@ def _arguments():
     add = cli.add_argument
     add("folder", type=Path, nargs="?")
     add("--out", type=lambda p: Path(os.path.abspath(p)))
+    add("--reviewed", type=Path, help="External reviewed privacy findings for static reports only")
     add("--trace", metavar="TRUSTED_SCRIPT")
     add("--site", type=Path)
     add("--docs-root", default="docs")
@@ -413,6 +414,11 @@ def _arguments():
 
 
 def _validate(args):
+    if args.reviewed:
+        core.need(args.folder and args.out and not any((
+            args.build, args.runner, args.restore, args.review, args.candidate, args.trace, args.site,
+        )), "Use --reviewed only with a static report")
+        tx.outside(args.folder, args.reviewed.absolute())
     if args.build:
         core.need(
             args.folder
@@ -488,6 +494,9 @@ def main():
         core.restore(None, root, args.out, args.omit or None)
         return
     data = core.scan(root, args.exclude)
+    if args.reviewed:
+        from repo_auditor.privacy import apply_reviews
+        apply_reviews(data, json.loads(args.reviewed.read_text(encoding="utf-8")))
     _collect_evidence(root, data, args)
     if args.runner:
         core.need(args.test, "Choose a script")

@@ -58,7 +58,7 @@ def _sandbox_command(entry, p, trace):
     args = "/usr/bin/bwrap --die-with-parent --new-session --unshare-all --cap-drop ALL --ro-bind /usr /usr --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --setenv HOME /home".split()
     args += ["--bind", p, "/project", "--chdir", "/project"]
     args += "--symlink usr/lib /lib --symlink usr/lib64 /lib64 /usr/bin/python3 -I -B".split()
-    from repo_auditor.observations import WORKER, summarize
+    from repo_auditor.observations import WORKER
 
     if trace:
         args += ["-c", WORKER]

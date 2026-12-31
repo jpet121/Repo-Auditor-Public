@@ -1,9 +1,7 @@
 """Explicit local builds for trusted trees. Do not run anything during scanning."""
 import hashlib
 import json
-import os
 from pathlib import Path
-import re
 import secrets
 import shutil
 import subprocess

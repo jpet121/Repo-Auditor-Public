@@ -1,7 +1,7 @@
 import json,re,subprocess,time
 from pathlib import Path
 from repo_auditor.transactions import stage,save,load,outside
-from repo_auditor.delivery import approve,create,verified,manifest,digest,need,inventory,settings
+from repo_auditor.delivery import approve,create,verified,manifest,digest,need,inventory,settings as settings
 
 def prepare(root,report,policy,selected,dest,days,tested):
     need(1<=days<=3650,'Choose 1 to 3650 days')

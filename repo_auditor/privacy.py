@@ -759,3 +759,21 @@ def _enum_lines(tree):
     }
 
     return enums
+
+
+def apply_reviews(data, reviews):
+    """Annotate exact matches in a static report, preserving original evidence."""
+    if not isinstance(reviews, dict):
+        raise ValueError("Expected a JSON object keyed by finding ID")
+    for item in data["findings"]:
+        record = reviews.get(item["id"])
+        if not isinstance(record, dict) or item["category"] not in {"Credential risk", "Personal data"}:
+            continue
+        reason = record.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            continue
+        if record.get("sha256") != data["files"][item["path"]]["sha256"]:
+            continue
+        item.update(original_category=item["category"], original_reason=item["reason_code"],
+                    category=CONTEXT, priority="context", reason_code="reviewed false positive",
+                    review_reason=reason)
