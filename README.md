@@ -46,3 +46,12 @@ The optional review adapter reads REPO_AUDITOR_BUILD. Set it only to a trusted e
 ## License
 
 Repo Auditor uses the [MIT License](LICENSE). See [third-party notices](NOTICE.md) for the desktop dependencies.
+
+### Local source launchers
+
+Use `./Start Linux` or `Start Windows.cmd` from a checkout. The launchers look
+under `~/.local/share/repo-auditor/Runtime` for the matching bundled interpreter
+before using system Python 3.14 with Tk. On Windows, `~` means your user profile.
+Keep the runtime outside Git. A migrated BuildIdentity and BuildKit there work
+together on Linux. An existing home-directory signing identity takes precedence.
+For the optional adapter, point REPO_AUDITOR_BUILD at your trusted engine folder.

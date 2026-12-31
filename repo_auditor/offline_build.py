@@ -9,10 +9,10 @@ import sys
 import tempfile
 import time
 from repo_auditor.build_plans import fingerprint, pinned
-from repo_auditor.build_signing import HOME, PRIVATE_INSTALL, sign, verify
+from repo_auditor.build_signing import HOME, sign, verify
 from repo_auditor.inspect_project import inventory, need
 
-KIT = HOME.parent / ('BuildKit' if PRIVATE_INSTALL else '.repo-auditor-buildkit')
+KIT = HOME.parent / ('BuildKit' if HOME.name == 'BuildIdentity' else '.repo-auditor-buildkit')
 PROFILES=json.loads((Path(__file__).resolve().parents[1]/'benchmark/build_profiles.json').read_text())
 GENERIC={
     'CMake':('cmake -S . -B /tmp/b -DCMAKE_INSTALL_PREFIX=/tmp/local -DCMAKE_C_FLAGS="-Wall -Wextra" -DCMAKE_CXX_FLAGS="-Wall -Wextra"\ncmake --build /tmp/b -j2',

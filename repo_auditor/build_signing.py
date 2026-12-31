@@ -8,8 +8,11 @@ import tempfile
 
 # Existing private installations may opt in to their original local identity.
 PRIVATE_INSTALL = os.environ.get("REPO_AUDITOR_PRIVATE_INSTALL") == "1"
+LOCAL_RUNTIME = Path.home().resolve() / ".local" / "share" / "repo-auditor" / "Runtime"
 if PRIVATE_INSTALL:
     HOME = Path(__file__).resolve().parents[3] / "Runtime" / "BuildIdentity"
+elif (LOCAL_RUNTIME / "BuildIdentity").is_dir() and not (Path.home() / ".repo-auditor-identity").exists():
+    HOME = LOCAL_RUNTIME / "BuildIdentity"
 else:
     HOME = Path.home().resolve() / ".repo-auditor-identity"
 PUBLIC = HOME/'verify.pem'

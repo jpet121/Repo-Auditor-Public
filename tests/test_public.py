@@ -41,3 +41,12 @@ class PublicEdition(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "REPO_AUDITOR_BUILD"):
                 build_review.review(project, output, scope, "python")
             self.assertFalse(output.exists())
+
+    def test_source_launcher(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[1]
+        command = ([os.environ["COMSPEC"], "/d", "/c", "call", "Start Windows.cmd"]
+                   if os.name == "nt" else ["sh", "Start Linux"])
+        result = subprocess.run(command + ["--help"], cwd=root, capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"--reviewed", result.stdout)

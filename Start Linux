@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+CDPATH='' cd -P "$(dirname "$0")"
+data="$HOME/.local/share/repo-auditor"
+python="$data/Runtime/Linux/bin/python3.14"
+if [ ! -x "$python" ]; then python=python3.14; fi
+exec "$python" -B -E -s ./app.py "$@"
