@@ -1,3 +1,5 @@
+from repo_auditor.doc_targets import Site
+import hashlib
 import ast,json,re,sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -47,22 +49,30 @@ def document(text,row,flag):
     if v:row['document_version']=v[1]
 
 def valid_target(root,path,fragment,files):
-    if path not in files:return False
+    if path not in files:
+        return bool(path) and not fragment and (root/path).is_dir() and (root/path).resolve().is_relative_to(root.resolve())
     if not fragment:return True
-    headings=re.findall(r'^#+ +(.+)',(root/path).read_text('utf8','replace'),re.M)
+    text = (root/path).read_text('utf8','replace')
+    headings = re.findall(r"^#+ +(.+)", text, re.M)
+    explicit = re.findall(r"""(?:\{#|(?:id|name)=["'])([\w.:-]+)""", text)
+    if fragment in explicit:
+        return True
     return fragment in {re.sub(r'[^\w -]','',h.lower()).replace(' ','-') for h in headings}
 
-def links(root,key,text,files,flag):
-    refs=set()
-    for i,line in enumerate(text.splitlines(),1):
-        for url in re.findall(r'\]\(([^)]+)\)',line):
-            if re.match(r'\w+:|//',url):continue
-            path,_,anchor=unquote(url).partition('#')
-            target=(root/key).parent/path if path else root/key
-            try: name=target.resolve().relative_to(root.resolve()).as_posix()
-            except ValueError:name=''
-            if name in files:refs.add(name)
-            if not valid_target(root,name,anchor,files):flag('Broken link',i,url)
+def links(root, key, text, files, flag, site=None, checks=None):
+    site = site or Site(root, files)
+    refs = set()
+    lines, body = _markdown_lines(text)
+    for i, line in lines:
+        if line.startswith(("    ", "\t")) and re.match(r"\s*func \w+\[", line):
+            continue
+        urls = _line_urls(body, line)
+        for url in urls:
+            url = re.sub(r"""\s+["'].*["']$""", "", url.strip()).strip("<>")
+            if re.match(r"[\w+.-]+:|//", url):
+                continue
+            name, path, fragment = _local_target(key, root, url)
+            _record_target(checks, flag, fragment, i, key, name, path, refs, site, url)
     return refs
 
 def compare_versions(files):
@@ -129,3 +139,73 @@ def facts(files):
     result['version_conflicts']=sorted(k for k in pins if len(pins[k])>1)
     readiness(files,result)
     return result
+
+
+def _markdown_fence(fence, mark):
+    if not fence:
+        fence = mark[1]
+    elif mark[1].startswith(fence):
+        fence = None
+
+    return fence
+
+
+def _markdown_lines(text):
+    fence = None
+    lines = []
+    for i, line in enumerate(text.splitlines(), 1):
+        mark = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if mark:
+            fence = _markdown_fence(fence, mark)
+            continue
+        if not fence:
+            lines.append((i, re.sub(r"`[^`]+`", "", line)))
+    body = "\n".join(line for _, line in lines)
+
+    return lines, body
+
+
+def _line_urls(body, line):
+    urls = re.findall(r"\]\(([^)]+)\)", line)
+    definition = re.match(r"^ {0,3}\[([^]]+)\]:\s+(<[^>]+>|\S+)", line)
+    if definition and not definition[1].startswith("^"):
+        label = re.escape(definition[1])
+        if re.search(r"\[" + label + r"\](?!:|\()", body, re.I):
+            urls.append(definition[2])
+
+    return urls
+
+
+def _local_target(key, root, url):
+    path, _, anchor = url.partition("#")
+    path = unquote(path.partition("?")[0])
+    target = (
+        (root / path.lstrip("/"))
+        if path.startswith("/")
+        else (root / key).parent / path
+        if path
+        else root / key
+    )
+    try:
+        name = target.resolve().relative_to(root.resolve()).as_posix()
+    except (ValueError, OSError):
+        name = ""
+    fragment = unquote(anchor)
+
+    return name, path, fragment
+
+
+def _record_target(checks, flag, fragment, i, key, name, path, refs, site, url):
+    status, source = site.resolve(key, name, fragment)
+    if source:
+        refs.add(source)
+    if checks is not None:
+        identity = json.dumps([name or path, fragment])
+        checks[hashlib.sha256(identity.encode()).hexdigest()] = status
+    if status != "ok":
+        label = {
+            "broken": "Broken link",
+            "generated": "Generated target unverified",
+            "translation": "Translation fallback unverified",
+        }[status]
+        flag(label, i, url)

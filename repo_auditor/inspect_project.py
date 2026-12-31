@@ -1,3 +1,6 @@
+from repo_auditor import privacy
+from repo_auditor.dynamic_review import dynamic_sites
+from repo_auditor.review_rules import context, scoped_reads
 from operator import attrgetter
 from functools import partial
 from collections import Counter,defaultdict
@@ -50,40 +53,49 @@ def available_modules(root,files):
         local.update((root/'modules.txt').read_text('utf8','replace').split())
     return local|sys.stdlib_module_names
 
-def check_import(node,uses,available,flag):
-    for a in node.names:
-        if a.name!='*' and (a.asname or a.name.split('.')[0]) not in uses:flag('Unused import',node.lineno,a.name)
+def check_import(node, uses, available, flag, suppressed=False):
+    if isinstance(node, ast.ImportFrom) and node.module == "__future__":
+        return
+    _check_aliases(flag, node, suppressed, uses)
     if available is not None:
-        for name in sorted(set(info.imports([node]))-available):flag('Dependency',node.lineno,name)
+        for name in sorted(set(info.imports([node])) - available):
+            flag("Dependency", node.lineno, name)
 
-def python_review(text,row,available,flag):
-    try:tree=ast.parse(text)
+def python_review(text, row, available, flag, raw=None):
+    try:
+        source = text if raw is None else raw
+        tree = ast.parse(source)
     except SyntaxError as e:
-        flag('Syntax',e.lineno)
-        info.local_settings(text,row,flag)
+        flag("Syntax", e.lineno or 0)
+        info.local_settings(text, row, flag)
         return []
-    groups=defaultdict(list)
-    imports=[];bodies=[]
-    for node in ast.walk(tree):
-        groups[type(node)].append(node)
-        if isinstance(node,(ast.Import,ast.ImportFrom)):imports.append(node)
-        if isinstance(node,ast.stmt):bodies.extend(map(vars(node).get,('body','orelse','finalbody')))
-    info.code_facts(tree,row,imports+groups[ast.Call]+groups[ast.Subscript])
-    info.local_settings(text,row,flag,groups[ast.Compare])
-    uses=set(map(attrgetter('id'),groups[ast.Name]))
-    for node in imports:check_import(node,uses,available,flag)
-    stops=(ast.Return,ast.Raise,ast.Break,ast.Continue)
-    for a,b in chain.from_iterable(map(pairwise,filter(list.__instancecheck__,bodies))):
-        if isinstance(a,stops):flag('Unreachable',b.lineno)
-    return list(filter(str.__instancecheck__,map(attrgetter('value'),groups[ast.Constant])))
+    try:
+        compile(source, "<review>", "exec", dont_inherit=True)
+    except SyntaxError as error:
+        flag("Syntax", error.lineno or 0)
+    groups, imports, bodies = _group_nodes(tree)
+    info.code_facts(tree, row, imports + groups[ast.Call] + groups[ast.Subscript])
+    info.local_settings(text, row, flag, groups[ast.Compare])
+    uses = set(map(attrgetter("id"), groups[ast.Name]))
+    reads = scoped_reads(tree, source)
+    _runtime_sites(flag, row, tree)
+    _review_imports(available, flag, imports, reads, text, uses)
+    stops = (ast.Return, ast.Raise, ast.Break, ast.Continue)
+    for a, b in chain.from_iterable(map(pairwise, filter(list.__instancecheck__, bodies))):
+        if isinstance(a, stops):
+            flag("Unreachable", b.lineno)
+    return list(filter(str.__instancecheck__, map(attrgetter("value"), groups[ast.Constant])))
 
-CREDENTIAL_PATTERN=re.compile(r'gh[pousr]_\w{12}|github_(?:pat|oauth)_|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|token|cookie|secret|api_key)["\x27]?\s*[:=]\s*["\x27]?[\w./+-]{6}|://[^/\s:]+:[^/\s]+@',re.I)
+SECRET=re.compile(r'gh[pousr]_\w{12}|github_pat_|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|token|cookie|secret|api_key)["\x27]?\s*[:=]\s*["\x27]?[\w./+-]{6}|://[^/\s:]+:[^/\s]+@',re.I)
 PERSON=re.compile(r'[/\\](?:users|home)[/\\][\w.-]+|linkedin\.com/in/|192\.168\.\d+\.\d+|\+\d[\d -]{9,}|(?<=[\w.+-])@[\w.-]+\.\w+',re.I)
 def mask(s):
-    return 'masked-'+digest(s)[:12] if PERSON.search(s) or CREDENTIAL_PATTERN.search(s) or any(ord(c)<32 for c in s) else s
+    return 'masked-'+digest(s)[:12] if PERSON.search(s) or SECRET.search(s) or privacy.BEARER.search(s) or privacy.ASSIGN.search(s) or privacy.KEY.search(s) or any(ord(c)<32 for c in s) else s
 
-def text_review(text,flag):
-    for label,regex in [('Credential risk',CREDENTIAL_PATTERN),('Personal data',PERSON),('Conflict',re.compile('^<<<<<<< ',re.M)),('Incomplete',re.compile(r'\bTODO\b|\bFIXME\b|^\s*#\s*(?:def |class )',re.M))]:
+def text_review(text,flag,key='',files=None):
+    # The original text-only API reports category and line without a file context.
+    report = flag if key else lambda category, line, reason: flag(category, line)
+    privacy.inspect_text(key,text,PERSON,SECRET,report,files)
+    for label,regex in [('Conflict',re.compile('^<<<<<<< ',re.M)),('Incomplete',re.compile(r'\b(?:TODO|FIXME)\b|^\s*#\s*(?:def |class )',re.M))]:
         m=regex.search(text)
         if m:flag(label,text.count('\n',0,m.start())+1)
 
@@ -94,32 +106,37 @@ def classify(key,flag,raw=b''):
         if re.search(pattern,key,re.I):roles.append(label);flag(label)
     if re.search('readme|license|notice|copying|test|plugin|fixture|hook|migration|template|skill|route',key,re.I):roles.append('Protected')
     if key.lower().endswith('.md'):roles.append('Documentation')
-    if key.rpartition('/')[2]=='.env.example':
-        private=not re.fullmatch(rb'(?:[A-Za-z_]\w*=\r?\n)*(?:[A-Za-z_]\w*=)?',raw)
-    else:
-        private=re.search(r'credential|id_rsa|\.(key|log|pem|db|sqlite3?|pfx)$|history|session|\.env(?:\.|$)',key,re.I)
-    if private:flag('Private file')
+    policy = privacy.file_policy(key, raw)
+    if policy == privacy.PUBLIC:
+        flag(policy,0,'public key or certificate')
+        roles.append('Protected')
+    elif policy:
+        flag(policy)
     return roles
 
-def review(root,key,files,available,flag):
-    path=root/key;row=files[key];raw=path.read_bytes()
-    need(hashlib.sha256(raw).hexdigest()==row['sha256'],'File changed')
-    roles=classify(key,flag,raw)
-    suffix=path.suffix.lower()
-    if any((b'\0' in raw,suffix in ('.png','.jpeg','.jpg','.pdf','.docx','.zip','.xlsx'))):
-        return roles+['Binary review']
-    text=raw.decode('utf8','replace')
-    text_review(text,flag)
-    info.configuration(path,text,row,flag)
-    if raw.startswith(b'#!') and any((b'\r\n' in raw,all((os.name=='posix',not row['mode']&73)))):flag('Launcher')
-    if suffix in ('.py','.pyw'):
-        literals=python_review(text,row,available,flag)
-        row['names']=map(os.path.basename,filter(lambda v:len(v)<512,literals))
-        roles.append('Source')
-    elif '.' in text:row['names']=re.findall(r'[\w.-]+',text)
-    if 'Documentation' in roles:
-        info.document(text,row,flag)
-        row['links']=sorted(info.links(root,key,text,files,flag))
+def review(root, key, files, available, flag, site=None):
+    path = root / key
+    row = files[key]
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == row["sha256"], "File changed")
+    roles = classify(key, flag, raw)
+    row["context"] = context(key, raw)
+    python = path.suffix.lower() in (".py", ".pyw", ".pyi")
+    if python and b"\0" in raw:
+        flag("Syntax", 0)
+    suffix = path.suffix.lower()
+    if any((b"\0" in raw, suffix in (".png", ".jpeg", ".jpg", ".pdf", ".docx", ".zip", ".xlsx"))):
+        _binary_markers(flag, raw)
+        return roles + ["Binary review"]
+    text = raw.decode("utf8", "replace")
+    text_review(text, flag, key, files)
+    info.configuration(path, text, row, flag)
+    if raw.startswith(b"#!") and any((b"\r\n" in raw, all((os.name == "posix", not row["mode"] & 73)))):
+        flag("Launcher")
+    _review_names(available, flag, python, raw, roles, row, text)
+    if "Documentation" in roles:
+        info.document(text, row, flag)
+        row["links"] = sorted(info.links(root, key, text, files, flag, site, row.setdefault("link_checks", {})))
     return roles
 
 def inventory(root,exclusions=(),cancel=bool):
@@ -138,25 +155,134 @@ def scan(root,exclusions=(),cancel=bool):
     root=Path(os.path.abspath(root))
     identity,files,folders,gaps,git=inventory(root,exclusions,cancel)
     available=available_modules(root,files)
-    issues={};seen=set();names=defaultdict(set);refs=set()
+    site = info.Site(root,files)
+    issues={};seen=defaultdict(list);names=defaultdict(set);refs=set()
     normalize=partial(unicodedata.normalize,'NFC')
     counts=Counter(map(normalize,map(str.casefold,chain(files,folders))))
     def emit(k,label,line=0,detail=''):
         identifier=digest([k,label,line,detail])
         item=dict(id=identifier,path=k,category=label,line=line,approval='pending')
-        if label=='Broken link':
+        if label in privacy.VETO | {privacy.PUBLIC, privacy.CONTEXT} and detail:
+            item['reason_code'] = detail
+        if label == 'Runtime review':
+            item['kind'] = detail
+        if label in {'Broken link','Generated target unverified','Translation fallback unverified'}:
             item['target']='masked-'+identifier[:12] if re.search('[?%]',detail) else mask(detail)
         issues[identifier]=item
-    for k,r in files.items():
-        if cancel():raise InterruptedError
-        r['roles']=review(root,k,files,available,partial(emit,k))
-        refs.update(r.get('links',[]))
-        for name in r.pop('names',[]):names[name.casefold()].add(k)
-        if r['sha256'] in seen:emit(k,'Duplicate');r['roles'].append('Duplicate')
-        seen.add(r['sha256'])
-        if counts[normalize(k.casefold())]>1:emit(k,'Case collision')
+    _review_files(available, cancel, counts, emit, files, names, normalize, refs, root, seen, site)
+    from repo_auditor.native_review import analyze
+    native=analyze(root,files,emit)
+    for k in info.compare_versions(files):emit(k,"Version mismatch")
+    duplicates = {h: paths for h, paths in seen.items() if len(paths) > 1}
+    _classify_issues(duplicates, files, issues)
+    order = {'review':0, 'normal':1, 'context':2}
+    findings = sorted(issues.values(), key=lambda f: (order[f['priority']], f.get('group','')))
     if names:refs.update(filter(lambda k:names[os.path.basename(k).casefold()]-{k},files))
-    refs.update(filter(re.compile(r'\.py$').search,files))
-    for k in info.compare_versions(files):emit(k,'Version mismatch')
+    refs.update(filter(re.compile(r'\.py[wi]?$').search,files))
     need(identity==inventory(root,exclusions,cancel)[0],'Source changed')
-    return dict(snapshot=identity,files=files,folders=folders,gaps=gaps,findings=list(issues.values()),exclusions=list(exclusions),references=sorted(refs),facts=info.facts(files),vcs=git,untracked=git['untracked'],execution='Unverified',publication='Blocked')
+    return dict(snapshot=identity,native_review=native,files=files,folders=folders,gaps=gaps,findings=findings,duplicate_groups=duplicates,exclusions=list(exclusions),references=sorted(refs),facts=info.facts(files),vcs=git,untracked=git['untracked'],execution='Unverified',publication='Blocked')
+
+
+def _check_aliases(flag, node, suppressed, uses):
+    for a in node.names:
+        if (
+            not suppressed
+            and a.name != "*"
+            and a.name != a.asname
+            and (a.asname or a.name.split(".")[0]) not in uses
+        ):
+            flag("Unused import", node.lineno, a.name)
+
+
+def _group_nodes(tree):
+    groups = defaultdict(list)
+    imports = []
+    bodies = [tree.body]
+    for node in ast.walk(tree):
+        groups[type(node)].append(node)
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            imports.append(node)
+        if isinstance(node, ast.stmt):
+            bodies.extend(map(vars(node).get, ("body", "orelse", "finalbody")))
+
+    return groups, imports, bodies
+
+
+def _runtime_sites(flag, row, tree):
+    sites = list(dynamic_sites(tree))
+    if sites:
+        row["runtime_sites"] = [{"line": line, "kind": kind} for line, kind in sites]
+        for line, kind in sites:
+            if kind != "literal import":
+                flag("Runtime review", line, kind)
+
+
+def _review_imports(available, flag, imports, reads, text, uses):
+    lines = text.split("\n")
+    for node in imports:
+        statement = "\n".join(lines[node.lineno - 1 : node.end_lineno])
+        suppressed = bool(re.search(r"#\s*noqa(?:\s*:[^\n]*\bF401\b|\s*(?:$|\n))", statement, re.I))
+        check_import(node, reads.get(node, uses), available, flag, suppressed)
+
+
+def _binary_markers(flag, raw):
+    if b"PRIVATE KEY" in raw or b"github_pat_" in raw or b"ghp_" in raw:
+        flag("Credential risk", 0, "binary credential marker")
+
+
+def _review_names(available, flag, python, raw, roles, row, text):
+    if python:
+        literals = python_review(text, row, available, flag, raw)
+        row["names"] = map(os.path.basename, filter(lambda v: len(v) < 512, literals))
+        roles.append("Source")
+    elif "." in text:
+        row["names"] = re.findall(r"[\w.-]+", text)
+
+
+def _review_files(available, cancel, counts, emit, files, names, normalize, refs, root, seen, site):
+    for k, r in files.items():
+        if cancel():
+            raise InterruptedError
+        r["roles"] = review(root, k, files, available, partial(emit, k), site)
+        refs.update(r.get("links", []))
+        for name in r.pop("names", []):
+            names[name.casefold()].add(k)
+        group = seen[r["sha256"]]
+        if group and r["size"]:
+            emit(k, "Duplicate")
+            r["roles"].append("Duplicate")
+        group.append(k)
+        if counts[normalize(k.casefold())] > 1:
+            emit(k, "Case collision")
+
+
+def _set_priority(item):
+    if item["category"] in {privacy.PUBLIC, privacy.CONTEXT}:
+        item["priority"] = "context"
+    elif item["category"] in privacy.VETO | {"Conflict"}:
+        item["priority"] = "review"
+    elif item["context"] in {
+        "fixture",
+        "generated",
+        "example",
+        "test",
+        "possible re-export",
+        "runtime",
+    } or item["category"] in {"Duplicate", "Generated target unverified", "Translation fallback unverified"}:
+        item["priority"] = "context"
+    else:
+        item["priority"] = "normal"
+
+
+def _classify_issues(duplicates, files, issues):
+    for item in issues.values():
+        record = files[item["path"]]
+        item["context"] = record["context"]
+        if item["category"] == "Runtime review":
+            item["context"] = "runtime"
+        if item["category"] == "Unused import" and Path(item["path"]).name in {"__init__.py", "__init__.pyi"}:
+            item["context"] = "possible re-export"
+        if item["category"] == "Duplicate":
+            item["group"] = record["sha256"]
+            item["copies"] = len(duplicates[item["group"]])
+        _set_priority(item)

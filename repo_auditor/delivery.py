@@ -1,3 +1,4 @@
+from repo_auditor import privacy as privacy_rules
 import csv,html,json,os,re,shutil,stat,zipfile,ntpath,unicodedata
 from repo_auditor.publish_review import compare
 from pathlib import Path
@@ -136,15 +137,35 @@ def restore(root,operation,destination,selected=None):
     return create(plan,digest(plan))
 
 def health(data):
-    labels={f['category'] for f in data['findings']}
-    veto=labels&{'Private file','Credential risk','Personal data','Account assumption'}
-    clean=not labels&{'Duplicate','Historical','Temporary','Conflict'} and not data['gaps']
-    privacy=not any((veto,data['gaps'])) and all('Binary review' not in v['roles'] for v in data['files'].values())
-    docs=any(k.endswith('.md') for k in data['files'])
-    test=data.get('test',{})
-    passed=test.get('snapshot')==data['snapshot'] and test.get('status')=='passed'
-    points=15*clean+15*privacy+10*(docs and 'Broken link' not in labels)+passed*(25+10*bool(test.get('test_hash')))
-    return dict(score=points,vetoes=sorted(veto),ready=False)
+    veto, actionable, blockers = _categories(data)
+    inventory, housekeeping, cleanliness = _cleanliness_score(blockers, data)
+    privacy = not any((veto, data["gaps"])) and all(
+        "Binary review" not in v["roles"] for v in data["files"].values()
+    )
+    docs, targets = _documentation_links(data)
+    valid, broken, unknown, documentation = _documentation_score(actionable, docs, targets)
+    test, passed, bound = _test_binding(data)
+    parts = dict(
+        cleanliness=cleanliness,
+        privacy=15 * privacy,
+        documentation=documentation,
+        execution=passed * 25 + bound * 10,
+    )
+    return dict(
+        score=round(sum(parts.values()), 2),
+        components=parts,
+        static_score=round(sum(parts.values()) - parts["execution"], 2),
+        inventory_checks=dict(
+            entries=inventory, flagged=len(housekeeping), gaps=len(data["gaps"]), blockers=sorted(blockers)
+        ),
+        documentation_targets=dict(resolved=valid, broken=broken, unverified=unknown),
+        execution_status=test.get("status", "unverified")
+        if test.get("snapshot") == data["snapshot"]
+        else "unverified",
+        privacy_summary=_privacy_counts(data),
+        vetoes=sorted(veto),
+        ready=False,
+    )
 
 def redact(obj):
     if isinstance(obj,dict):return {mask(k):redact(v) for k,v in obj.items()}
@@ -152,7 +173,16 @@ def redact(obj):
     return mask(obj) if isinstance(obj,str) else obj
 
 def issue_label(f):
-    return f['category']+' → '+mask(f['target']) if 'target' in f else f['category']
+    label = f['category'] + (' · ' + f['kind'] if 'kind' in f else '')
+    if 'reason_code' in f:
+        label += ' · ' + f['reason_code']
+    if 'copies' in f:
+        label += f" ×{f['copies']} ({f['group'][:8]})"
+    if 'target' in f:
+        label += ' → ' + mask(f['target'])
+    if f.get('context','source') != 'source':
+        label += ' [' + f['context'] + ']'
+    return label
 
 def export(report,target):
     data=redact(dict(report,health=health(report)))
@@ -166,3 +196,69 @@ def export(report,target):
             for k,v in data['files'].items():
                 w.writerow(["'"*k.lstrip().startswith(('=','+','-','@'))+k,v['sha256'],', '.join(map(issue_label,groups.get(k,[])))])
     return data['health']
+
+
+def _cleanliness_score(blockers, data):
+    housekeeping = {
+        f["path"]
+        for f in data["findings"]
+        if f.get("priority") != "context" and f["category"] in {"Historical", "Temporary"}
+    }
+    inventory = len(data["files"]) + len(data["gaps"])
+    clean_files = len(data["files"]) - len(housekeeping)
+    cleanliness = round(15 * clean_files / inventory, 2) if inventory and not blockers else 0
+
+    return inventory, housekeeping, cleanliness
+
+
+def _documentation_links(data):
+    docs = [
+        r
+        for k, r in data["files"].items()
+        if k.lower().endswith(".md") and r.get("context") not in {"fixture", "test", "example", "generated"}
+    ]
+    targets = {}
+    for row in docs:
+        for key, status in row.get("link_checks", {}).items():
+            if key not in targets or status == "broken":
+                targets[key] = status
+
+    return docs, targets
+
+
+def _documentation_score(actionable, docs, targets):
+    valid = sum(status == "ok" for status in targets.values())
+    broken = sum(status == "broken" for status in targets.values())
+    unknown = len(targets) - valid - broken
+    # Reserve full marks for a complete check. No local links is not a defect.
+    documentation = 10 if docs and "Broken link" not in actionable else 0
+    if targets:
+        documentation = round(10 * valid / len(targets), 2)
+
+    return valid, broken, unknown, documentation
+
+
+def _test_binding(data):
+    test = data.get("test", {})
+    passed = test.get("snapshot") == data["snapshot"] and test.get("status") == "passed"
+    bound = passed and any(
+        r.get("sha256") == test.get("test_hash") for r in data["files"].values() if test.get("test_hash")
+    )
+
+    return test, passed, bound
+
+
+def _privacy_counts(data):
+    return {
+        k: sum(f["category"] == k for f in data["findings"])
+        for k in sorted(privacy_rules.VETO | {privacy_rules.PUBLIC, privacy_rules.CONTEXT})
+    }
+
+
+def _categories(data):
+    labels = {f["category"] for f in data["findings"]}
+    veto = labels & privacy_rules.VETO
+    actionable = {f["category"] for f in data["findings"] if f.get("priority") != "context"}
+    blockers = actionable.intersection({"Conflict", "Syntax"})
+
+    return veto, actionable, blockers

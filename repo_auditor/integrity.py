@@ -19,7 +19,7 @@ def events(fd,watched):
             if bits&0x40000000 and bits&0x180:loss.add('New directory')
     return sorted(paths),sorted(loss)
 
-def exercise(folder,entry,expected=None):
+def exercise(folder,entry,expected=None,*,trace=False):
     result=dict(system=platform.system(),status='blocked')
     if result['system']!='Linux':return result
     if not os.getuid():return result
@@ -35,11 +35,8 @@ def exercise(folder,entry,expected=None):
             watches={lib.inotify_add_watch(fd,os.fsencode(p/key),0xfce):Path('project')/key
                      for key in ['']+data['folders']}
             if -1 in watches:return result
-            args='/usr/bin/bwrap --die-with-parent --new-session --unshare-all --cap-drop ALL --ro-bind /usr /usr --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --setenv HOME /home'.split()
-            args+=['--bind',p,'/project','--chdir','/project']
-            args+='--symlink usr/lib /lib --symlink usr/lib64 /lib64 /usr/bin/python3 -I -B'.split()
-            args+=['./'+entry]
-            code=subprocess.run(args,env={'LANG':'C.UTF-8','PATH':'/usr/bin'},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,timeout=45).returncode
+            args = _sandbox_command(entry, p, trace)
+            code = _run_command(args, data, result, t, trace)
             changed,gaps=events(fd,watches)
             after=scan(p)
             result.update(observed=changed,gaps=gaps,exit=code,test_hash=data['files'][entry]['sha256'],snapshot=data['snapshot'])
@@ -55,3 +52,34 @@ def verdict(before,after):
     if before['status']=='failed':return 'pre-existing failure'
     if before['test_hash']!=after['test_hash']:return 'coverage changed'
     return 'regression' if after['status']=='failed' else 'passed'
+
+
+def _sandbox_command(entry, p, trace):
+    args = "/usr/bin/bwrap --die-with-parent --new-session --unshare-all --cap-drop ALL --ro-bind /usr /usr --dev /dev --proc /proc --tmpfs /tmp --tmpfs /home --setenv HOME /home".split()
+    args += ["--bind", p, "/project", "--chdir", "/project"]
+    args += "--symlink usr/lib /lib --symlink usr/lib64 /lib64 /usr/bin/python3 -I -B".split()
+    from repo_auditor.observations import WORKER, summarize
+
+    if trace:
+        args += ["-c", WORKER]
+    args += ["./" + entry]
+
+    return args
+
+
+def _run_command(args, data, result, t, trace):
+    from repo_auditor.observations import summarize
+
+    with tempfile.TemporaryFile(dir=t) as stream:
+        code = subprocess.run(
+            args,
+            env={"LANG": "C.UTF-8", "PATH": "/usr/bin"},
+            stdin=subprocess.DEVNULL,
+            stdout=stream if trace else subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=45,
+        ).returncode
+        if trace:
+            result["observations"] = summarize(stream, data)
+
+    return code

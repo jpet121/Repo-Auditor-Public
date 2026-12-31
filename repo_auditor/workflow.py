@@ -1,11 +1,7 @@
 import json,re,subprocess,time
-from repo_auditor import delivery
 from pathlib import Path
 from repo_auditor.transactions import stage,save,load,outside
-from repo_auditor.delivery import approve,create,verified,manifest,digest,need,inventory
-
-# Preserve the settings lookup for callers of the workflow API.
-settings=delivery.settings
+from repo_auditor.delivery import approve,create,verified,manifest,digest,need,inventory,settings
 
 def prepare(root,report,policy,selected,dest,days,tested):
     need(1<=days<=3650,'Choose 1 to 3650 days')
@@ -60,7 +56,7 @@ def evidence(report,path=None,reply=None,entry=None,root=None):
 def remote(report,host,entry=None):
     need(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]*',host),'Check SSH alias')
     spec=contract(report,entry)
-    payload=json.dumps(spec).encode().hex() if entry else spec['manifest']
-    command=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',host,'repo-auditor-runner',payload]
+    token=json.dumps(spec).encode().hex() if entry else spec['manifest']
+    command=['ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes',host,'repo-auditor-runner',token]
     result=subprocess.run(command,capture_output=True,timeout=90,check=True)
     return evidence(report,reply=json.loads(result.stdout),entry=entry)

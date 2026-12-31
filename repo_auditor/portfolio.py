@@ -35,4 +35,4 @@ def portfolio(root,data,path,projects):
     with stage(path) as p:
         save(p/'portfolio.json',dict(projects=rows))
         if active and not data.get('private'):save(p/'suite.json',suite(active))
-        (p/'index.html').write_text('<meta charset=utf-8><h1>Project scores</h1>'+''.join(f"<p>{html.escape(r['name'])} {r['score']}/75</p>" for r in rows),encoding='utf8')
+        (p/'index.html').write_text('<meta charset=utf-8><h1>Project scores</h1>'+''.join(f"<p>{html.escape(r['name'])} {r['score']}/75 · static {r['static_score']}/40 · execution {html.escape(r['execution_status'])} · {r['documentation_targets']['unverified']} unverified documentation targets</p>" for r in rows),encoding='utf8')

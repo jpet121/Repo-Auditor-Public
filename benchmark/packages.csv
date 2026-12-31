@@ -1,0 +1,40 @@
+name,version,kind,set,sha256,url
+attrs,24.2.0,wheel,original,81921eb96de3191c8258c199618104dd27ac608d9366f5e35d011eae1867ede2,https://files.pythonhosted.org/packages/6a/21/5b6702a7f963e95456c0de2d495f67bf5fd62840ac655dc451586d23d39a/attrs-24.2.0-py3-none-any.whl
+axios,1.7.7,npm,original,5f2dde3882446ea1cb5094dd7db99b4ed7cf09f0c96be646a8d30959b0923bec,https://registry.npmjs.org/axios/-/axios-1.7.7.tgz
+bat,0.24.0,crate,original,9dcc9e5637c2330d8eb7b920f2aa5d9e184446c258466f825ea1412c7614cc86,https://static.crates.io/crates/bat/bat-0.24.0.crate
+chalk,5.3.0,npm,original,02ae1fe87987a93d08098699e0dd5a029ecd0f81466d497de5c9262077e232e9,https://registry.npmjs.org/chalk/-/chalk-5.3.0.tgz
+check,0.15.2,official tar.gz,original,a8de4e0bacfb4d76dd1c618ded263523b53b85d92a146d8835eb1a52932fa20a,https://github.com/libcheck/check/releases/download/0.15.2/check-0.15.2.tar.gz
+click,8.1.7,wheel,original,ae74fb96c20a0277a1d615f1e4d73c8414f5a98db8b799a7931d1582f3390c28,https://files.pythonhosted.org/packages/00/2e/d53fa4befbf2cfa713304affc7ca780ce4fc1fd8710527771b58311a3229/click-8.1.7-py3-none-any.whl
+cobra,1.8.1,go,original,bf27a276f87257c93bc057309df30265a19beefc3d5fc887cbd8fc99ad35466a,https://proxy.golang.org/github.com/spf13/cobra/@v/v1.8.1.zip
+commander.js,12.1.0,npm,original,56affc6ddafe486f94b428ae2823d059cf60d4dae2f33eaaf1b1ec4306f73173,https://registry.npmjs.org/commander/-/commander-12.1.0.tgz
+example,v0.0.0-20250915201037-7f05d217867b,go snapshot,original,90cb9ad3686df437da6539dc647e5a2ab29881f9e321ba6e484eb30dc0489676,https://proxy.golang.org/golang.org/x/example/@v/v0.0.0-20250915201037-7f05d217867b.zip
+express,4.21.0,npm,original,b286ac08db99b23b0df74a453aff20839e8ab657650849c76ee04ddfb73e8fe0,https://registry.npmjs.org/express/-/express-4.21.0.tgz
+fastapi,0.115.0,wheel,original,17ea427674467486e997206a5ab25760f6b09e069f099b96f5b55a32fb6f1631,https://files.pythonhosted.org/packages/06/ab/a1f7eed031aeb1c406a6e9d45ca04bff401c8a25a30dd0e4fd2caae767c3/fastapi-0.115.0-py3-none-any.whl
+flask,3.0.3,wheel,original,34e815dfaa43340d1d15a5c3a02b8476004037eb4840b34910c6e21679d288f3,https://files.pythonhosted.org/packages/61/80/ffe1da13ad9300f87c93af113edd0638c75138c42a0994becfacac078c06/flask-3.0.3-py3-none-any.whl
+gin,1.10.0,go,original,c983efe780ee7c250a287eb26f228e0f7b77667c5ff9f4448cd54f05d28f5e70,https://proxy.golang.org/github.com/gin-gonic/gin/@v/v1.10.0.zip
+gson,2.11.0,jar,original,57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b,https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
+httpx,0.27.2,wheel,original,7bb2708e112d8fdd7829cd4243970f0c223274051cb35ee80c03301ee29a3df0,https://files.pythonhosted.org/packages/56/95/9377bcb415797e44274b51d46e3249eba641711cf3348050f76ee7b15ffc/httpx-0.27.2-py3-none-any.whl
+is,7.0.0,npm,original,c857f979fadef1c8bc907581ac05e8b9e243bd418306bce1e33c2d9f3adeac6d,https://registry.npmjs.org/@sindresorhus/is/-/is-7.0.0.tgz
+jinja,3.1.4,wheel,original,bc5dd2abb727a5319567b7a813e6a2e7318c39f4f487cfe6c89c6f9c7d25197d,https://files.pythonhosted.org/packages/31/80/3a54838c3fb461f6fec263ebf3a3a41771bd05190238de3486aae8540c36/jinja2-3.1.4-py3-none-any.whl
+jq,1.7.1,official tar.gz,original,478c9ca129fd2e3443fe27314b455e211e0d8c60bc8ff7df703873deeee580c2,https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-1.7.1.tar.gz
+lodash,4.17.21,npm,original,6a087ac9e5702a0c9d60fbcd48696012646ec8df1491dea472b150e79fcaf804,https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz
+pydantic,2.9.2,wheel,original,f048cec7b26778210e28a0459867920654d48e5e62db0958433636cde4254f12,https://files.pythonhosted.org/packages/df/e4/ba44652d562cbf0bf320e0f3810206149c8a4e99cdbf66da82e97ab53a15/pydantic-2.9.2-py3-none-any.whl
+pytest,8.3.3,wheel,original,a6853c7375b2663155079443d2e45de913a911a11d669df02a50814944db57b2,https://files.pythonhosted.org/packages/6b/77/7440a06a8ead44c7757a64362dd22df5760f9b12dc5f11b6188cd2fc27a0/pytest-8.3.3-py3-none-any.whl
+rake,13.2.1,gem,original,46cb38dae65d7d74b6020a4ac9d48afed8eb8149c040eccf0523bec91907059d,https://rubygems.org/gems/rake-13.2.1.gem
+requests,2.32.3,wheel,original,70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6,https://files.pythonhosted.org/packages/f9/9b/335f9764261e915ed497fcdeb11df5dfd6f7bf257d4a6a2a686d80da4d54/requests-2.32.3-py3-none-any.whl
+ripgrep,14.1.1,crate,original,f77b8032dc584527975f34aa5a897d0ef5a785573fda778771a614ff9da501d9,https://static.crates.io/crates/ripgrep/ripgrep-14.1.1.crate
+ruff,0.6.8,binary,original,6ef0411eccfc3909269fed47c61ffebdcb84a04504bafa6b6df9b85c27e813b0,https://files.pythonhosted.org/packages/48/44/7caa223af7d4ea0f0b2bd34acca65a7694a58317714675a2478815ab3f45/ruff-0.6.8-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+serde,1.0.210,crate,original,c8e3592472072e6e22e0a54d5904d9febf8508f65fb8552499a1abc7d1078c3a,https://static.crates.io/crates/serde/serde-1.0.210.crate
+zlib,1.3.1,official tar.gz,original,9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23,https://zlib.net/fossils/zlib-1.3.1.tar.gz
+idna,3.10,wheel,holdout,946d195a0d259cbba61165e88e65941f16e9b36ea6ddb97f00452bae8b1287d3,https://files.pythonhosted.org/packages/76/c6/c88e154df9c4e1a2a66ccf0005a88dfb2650c1dffb6f5ce603dfbd452ce3/idna-3.10-py3-none-any.whl
+packaging,24.1,wheel,holdout,5b8f2217dbdbd2f7f384c41c628544e6d52f2d0f53c6d0c3ea61aa5d1d7ff124,https://files.pythonhosted.org/packages/08/aa/cc0199a5f0ad350994d660967a8efb233fe0416e4639146c089643407ce6/packaging-24.1-py3-none-any.whl
+tomli,2.0.1,wheel,holdout,939de3e7a6161af0c887ef91b7d41a53e7c5a1ca976325f429cb46ea9bc30ecc,https://files.pythonhosted.org/packages/97/75/10a9ebee3fd790d20926a90a2547f0bf78f371b2f13aa822c759680ca7b9/tomli-2.0.1-py3-none-any.whl
+itsdangerous,2.2.0,wheel,holdout,c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef,https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl
+six,1.16.0,wheel,holdout,8abb2f1d86890a2dfb989f9a77cfcfd3e47c2a354b01111771326f8aa26e0254,https://files.pythonhosted.org/packages/d9/5a/e7c31adbe875f2abbb91bd84cf2dc52d792b5a01506781dbcf25c91daf11/six-1.16.0-py2.py3-none-any.whl
+certifi,2024.8.30,wheel,holdout,922820b53db7a7257ffbda3f597266d435245903d80737e34f8a45ff3e3230d8,https://files.pythonhosted.org/packages/12/90/3c9ff0512038035f59d279fddeb79f5f1eccd8859f06d6163c58798b9487/certifi-2024.8.30-py3-none-any.whl
+debug,4.3.7,npm,holdout,c803a8ca9b835b7a75f7150ee52f7f640675515bafbe8f5da78fcc0ae12914ac,https://registry.npmjs.org/debug/-/debug-4.3.7.tgz
+ms,2.1.3,npm,holdout,f6616e15e530ed552f9daa2d3ce71963947c6bc7c98c9b64fd3e673fd02622c6,https://registry.npmjs.org/ms/-/ms-2.1.3.tgz
+mime-types,2.1.35,npm,holdout,49734fc98906e9baaacf8034923470a4c84de72943a7c005face63360701d1c3,https://registry.npmjs.org/mime-types/-/mime-types-2.1.35.tgz
+uuid,10.0.0,npm,holdout,d7af318b653a28eb73b1fe62bc6f88b2ccbd85c68c6764f98e8ddeca6f3b54b1,https://registry.npmjs.org/uuid/-/uuid-10.0.0.tgz
+semver,7.6.3,npm,holdout,376d2ca2c941fc5a37e9ac3ec65302e5e421e2cc1ee3dee57a854d2bd9bee125,https://registry.npmjs.org/semver/-/semver-7.6.3.tgz
+kleur,4.1.5,npm,holdout,0d99562acf82fca4afce2a57b687289a524ac6755dcaf1fdf82a147473091469,https://registry.npmjs.org/kleur/-/kleur-4.1.5.tgz

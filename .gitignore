@@ -12,3 +12,9 @@ result.json
 release.zip
 /reports/
 /build-review/
+Runtime/
+BuildIdentity/
+BuildKit/
+*.pem
+*.key
+*.log

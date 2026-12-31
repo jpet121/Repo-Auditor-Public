@@ -1,5 +1,11 @@
-import json,tempfile,unittest,subprocess,io,zipfile,ast
+import json
+import tempfile
+import unittest
+import subprocess
+import io
+import zipfile
 from tools import build_review as build
+import ast
 from pathlib import Path
 from repo_auditor.delivery import approve,create,restore,scan,digest,eligible,index_issues,safe_name,archive_paths,manifest
 from repo_auditor.transactions import checkpoint,resume,decisions,exclusive
@@ -214,7 +220,7 @@ class Recovery(unittest.TestCase):
             build.review(self.root,self.root/'inside',scope,'python')
         with self.assertRaises(ValueError):
             build.review(self.root,self.dest,scope,'unknown')
-        source=Path(build.__file__).parents[1]
+        source=Path(build.__file__).resolve().parents[1]
         paths={row['path'] for row in build.self_scope(source)['entrypoints']}
         self.assertIn('tests/test_recovery.py',paths)
         self.assertNotIn('discovery.py',paths)
